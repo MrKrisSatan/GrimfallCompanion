@@ -1,6 +1,7 @@
 package com.mrkrissatan.grimfallcompanion;
 
 import android.app.Activity;
+import android.hardware.input.InputManager;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.PointF;
@@ -39,6 +40,42 @@ public class MainActivity extends Activity {
     private VirtualTouchController virtualTouch;
     private final Handler inputHandler = new Handler(Looper.getMainLooper());
     private final Set<String> heldKeys = new HashSet<>();
+    private InputManager inputManager;
+    private int lastControllerDeviceId = -1;
+    private boolean inputListenerRegistered = false;
+
+    private final InputManager.InputDeviceListener inputDeviceListener =
+            new InputManager.InputDeviceListener() {
+                @Override
+                public void onInputDeviceAdded(int deviceId) {
+                    InputDevice device = InputDevice.getDevice(deviceId);
+                    if (device != null
+                            && (device.supportsSource(InputDevice.SOURCE_GAMEPAD)
+                            || device.supportsSource(InputDevice.SOURCE_JOYSTICK)
+                            || device.supportsSource(InputDevice.SOURCE_DPAD))) {
+                        logDebug("Controller available: " + device.getName());
+                    }
+                }
+
+                @Override
+                public void onInputDeviceRemoved(int deviceId) {
+                    if (deviceId == lastControllerDeviceId) {
+                        releaseControllerInputs();
+                        lastControllerDeviceId = -1;
+                        setStatus("Controller disconnected · held inputs released");
+                        logDebug("Active controller disconnected; inputs released.");
+                    }
+                }
+
+                @Override
+                public void onInputDeviceChanged(int deviceId) {
+                    if (deviceId == lastControllerDeviceId) {
+                        InputDevice device = InputDevice.getDevice(deviceId);
+                        logDebug("Active controller changed: "
+                                + (device == null ? "unknown" : device.getName()));
+                    }
+                }
+            };
 
     private String home = "https://www.grimfallwow.com/play";
     private String selectedMode = "browser";
@@ -587,7 +624,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateMovementStick(float x, float y) {
-        float[] value = applyDeadzone(x, y);
+        float[] value = ControllerMath.applyRadialDeadzone(x, y, STICK_DEADZONE);
         float magnitude = (float) Math.sqrt(
                 value[0] * value[0] + value[1] * value[1]
         );
@@ -630,7 +667,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateCameraStick(float x, float y) {
-        float[] value = applyDeadzone(x, y);
+        float[] value = ControllerMath.applyRadialDeadzone(x, y, STICK_DEADZONE);
         float magnitude = (float) Math.sqrt(
                 value[0] * value[0] + value[1] * value[1]
         );
@@ -713,31 +750,81 @@ public class MainActivity extends Activity {
         cameraPointerActive = false;
     }
 
-    private float[] applyDeadzone(float x, float y) {
-        float magnitude = (float) Math.sqrt(x * x + y * y);
-        if (magnitude <= STICK_DEADZONE) {
-            return new float[]{0.0f, 0.0f};
-        }
-        float scaled = Math.min(
-                1.0f,
-                (magnitude - STICK_DEADZONE) / (1.0f - STICK_DEADZONE)
-        );
-        float factor = scaled / magnitude;
-        return new float[]{x * factor, y * factor};
-    }
-
-    private float axisValue(
+    private int selectAxis(
             MotionEvent event,
             int preferredAxis,
             int fallbackAxis
     ) {
         InputDevice device = event.getDevice();
         if (device != null
-                && device.getMotionRange(preferredAxis) == null
-                && device.getMotionRange(fallbackAxis) != null) {
-            return event.getAxisValue(fallbackAxis);
+                && device.getMotionRange(preferredAxis, event.getSource()) == null
+                && device.getMotionRange(fallbackAxis, event.getSource()) != null) {
+            return fallbackAxis;
         }
-        return event.getAxisValue(preferredAxis);
+        return preferredAxis;
+    }
+
+    private float stickAxis(
+            MotionEvent event,
+            int preferredAxis,
+            int fallbackAxis
+    ) {
+        int axis = selectAxis(event, preferredAxis, fallbackAxis);
+        float raw = event.getAxisValue(axis);
+        InputDevice device = event.getDevice();
+        if (device == null) {
+            return ControllerMath.clamp(raw, -1.0f, 1.0f);
+        }
+
+        InputDevice.MotionRange range =
+                device.getMotionRange(axis, event.getSource());
+        if (range == null) {
+            return ControllerMath.clamp(raw, -1.0f, 1.0f);
+        }
+        return ControllerMath.normaliseAxis(
+                raw,
+                range.getMin(),
+                range.getMax(),
+                range.getFlat()
+        );
+    }
+
+    private float triggerAxis(
+            MotionEvent event,
+            int preferredAxis,
+            int fallbackAxis
+    ) {
+        int axis = selectAxis(event, preferredAxis, fallbackAxis);
+        float raw = event.getAxisValue(axis);
+        InputDevice device = event.getDevice();
+        if (device == null) {
+            return ControllerMath.clamp(raw, 0.0f, 1.0f);
+        }
+
+        InputDevice.MotionRange range =
+                device.getMotionRange(axis, event.getSource());
+        if (range == null) {
+            return ControllerMath.clamp(raw, 0.0f, 1.0f);
+        }
+        return ControllerMath.normaliseTrigger(
+                raw,
+                range.getMin(),
+                range.getMax()
+        );
+    }
+
+    private void noteControllerDevice(int deviceId) {
+        if (deviceId == lastControllerDeviceId) {
+            return;
+        }
+        lastControllerDeviceId = deviceId;
+        InputDevice device = InputDevice.getDevice(deviceId);
+        if (device != null) {
+            String label = device.getName();
+            setStatus("Controller connected · " + label);
+            logDebug("Active controller: " + label
+                    + " · descriptor " + device.getDescriptor());
+        }
     }
 
     private boolean handleControllerMotion(MotionEvent event) {
@@ -748,14 +835,24 @@ public class MainActivity extends Activity {
             return false;
         }
 
-        float leftX = event.getAxisValue(MotionEvent.AXIS_X);
-        float leftY = event.getAxisValue(MotionEvent.AXIS_Y);
-        float rightX = axisValue(
+        noteControllerDevice(event.getDeviceId());
+
+        float leftX = stickAxis(
+                event,
+                MotionEvent.AXIS_X,
+                MotionEvent.AXIS_X
+        );
+        float leftY = stickAxis(
+                event,
+                MotionEvent.AXIS_Y,
+                MotionEvent.AXIS_Y
+        );
+        float rightX = stickAxis(
                 event,
                 MotionEvent.AXIS_Z,
                 MotionEvent.AXIS_RX
         );
-        float rightY = axisValue(
+        float rightY = stickAxis(
                 event,
                 MotionEvent.AXIS_RZ,
                 MotionEvent.AXIS_RY
@@ -764,21 +861,15 @@ public class MainActivity extends Activity {
         updateMovementStick(leftX, leftY);
         updateCameraStick(rightX, rightY);
 
-        float leftTrigger = Math.max(
-                0.0f,
-                axisValue(
-                        event,
-                        MotionEvent.AXIS_LTRIGGER,
-                        MotionEvent.AXIS_BRAKE
-                )
+        float leftTrigger = triggerAxis(
+                event,
+                MotionEvent.AXIS_LTRIGGER,
+                MotionEvent.AXIS_BRAKE
         );
-        float rightTrigger = Math.max(
-                0.0f,
-                axisValue(
-                        event,
-                        MotionEvent.AXIS_RTRIGGER,
-                        MotionEvent.AXIS_GAS
-                )
+        float rightTrigger = triggerAxis(
+                event,
+                MotionEvent.AXIS_RTRIGGER,
+                MotionEvent.AXIS_GAS
         );
         setKeyPressed("Shift", leftTrigger > 0.55f);
         setKeyPressed("Control", rightTrigger > 0.55f);
@@ -816,6 +907,7 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (gameView && isControllerKey(event)) {
+            noteControllerDevice(event.getDeviceId());
             int action = event.getAction();
             if (action != KeyEvent.ACTION_DOWN
                     && action != KeyEvent.ACTION_UP) {
@@ -1088,14 +1180,38 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (inputManager == null) {
+            inputManager = (InputManager) getSystemService(INPUT_SERVICE);
+        }
+        if (inputManager != null && !inputListenerRegistered) {
+            inputManager.registerInputDeviceListener(
+                    inputDeviceListener,
+                    inputHandler
+            );
+            inputListenerRegistered = true;
+        }
+    }
+
+    private void unregisterInputDeviceListener() {
+        if (inputManager != null && inputListenerRegistered) {
+            inputManager.unregisterInputDeviceListener(inputDeviceListener);
+            inputListenerRegistered = false;
+        }
+    }
+
+    @Override
     protected void onPause() {
         releaseControllerInputs();
+        unregisterInputDeviceListener();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
         releaseControllerInputs();
+        unregisterInputDeviceListener();
         super.onDestroy();
     }
 
