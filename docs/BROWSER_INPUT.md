@@ -10,7 +10,7 @@
 
 Android exposes physical gamepad buttons as key events and analogue sticks, triggers and hats as motion events. The Companion therefore samples those Android events in its Activity and translates them into the input model Grimfall already documents for mobile: native WebView touch events at calibrated points. Keyboard events remain a fallback for buttons and for movement when selected.
 
-This is a prototype based on documented input paths, not a claim that Grimfall accepts every injected event. The game and AYN Thor still need to be tested together.
+This is a prototype based on documented input paths, not a claim that Grimfall accepts every injected event. The game and AYN Thor still need to be tested together. Eight JVM unit tests cover axis-range normalisation, hardware flat-zone handling, trigger range conversion, radial deadzone behaviour, diagonal magnitude and safe clamping; they run in the Android Actions build before the APK is assembled. See [Controller Automated Test Results](CONTROLLER_TEST_RESULTS.md) for the individual results and the latest APK checksum.
 
 ## Current input map
 
