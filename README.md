@@ -25,7 +25,7 @@ Press **Calibrate** in the overlay and tap the movement pad centre, A, B, X and 
 
 The touch bridge is a prototype, not a verified compatibility claim. Automated JVM tests cover the controller maths, not physical input delivery or Grimfall's response to injected WebView touch events. It has not yet been tested on an AYN Thor or against a live Grimfall session. Synthetic keyboard events may be ignored by the game, and the game may treat injected WebView touch events differently from physical finger input.
 
-See [Browser Input Prototype and Test Guide](docs/BROWSER_INPUT.md) for calibration, detailed mappings, acceptance tests and limitations.
+See [Browser Input Prototype and Test Guide](docs/BROWSER_INPUT.md) for calibration, detailed mappings, acceptance tests and limitations, and [Controller Automated Test Results](docs/CONTROLLER_TEST_RESULTS.md) for the latest CI report and APK checksum.
 
 ## Local Client dependency
 
