@@ -26,7 +26,7 @@ This is a prototype based on documented input paths, not a claim that Grimfall a
 | Start | Escape |
 | Select | Tab |
 
-The left stick uses a radial 0.18 deadzone with rescaling outside the deadzone. The camera drag integrates right-stick velocity at a prototype speed of 560 density-independent pixels per second and clamps the virtual pointer inside the WebView. The values are starter defaults, not tuned measurements from a Thor.
+Stick samples are normalised using the connected Android InputDevice motion range (minimum, maximum and hardware flat zone) before a radial 0.18 software deadzone is applied and rescaled. The right stick uses Android's standard Z / RZ axes, with RX / RY fallbacks when the standard axes are not exposed. Analogue triggers are normalised to 0..1 and accept BRAKE / GAS fallbacks. The camera drag integrates right-stick velocity at a prototype speed of 560 density-independent pixels per second and clamps the virtual pointer inside the WebView. The values are starter defaults, not tuned measurements from a Thor. The app records the last controller device that supplied input and releases held contacts/keys if that device is disconnected.
 
 The movement and camera contacts can remain down at the same time. Action-button taps use additional pointer IDs, so they can be sent while moving or turning. All active contacts and held keys are released when the app pauses, closes the browser mode or destroys the Activity.
 
