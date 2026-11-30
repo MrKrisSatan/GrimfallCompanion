@@ -61,19 +61,19 @@ public class ControllerMathTest {
     }
 
     @Test
-    public void hardwareFlatZoneSuppressesDriftAndRescalesTravel() {
+    public void hardwareFlatZoneSuppressesDriftWithoutStackingDeadzones() {
         assertEquals(
                 0.0f,
                 ControllerMath.normaliseAxis(0.05f, -1.0f, 1.0f, 0.10f),
                 EPSILON
         );
         assertEquals(
-                0.50f,
+                0.55f,
                 ControllerMath.normaliseAxis(0.55f, -1.0f, 1.0f, 0.10f),
                 EPSILON
         );
         assertEquals(
-                -0.50f,
+                -0.55f,
                 ControllerMath.normaliseAxis(-0.55f, -1.0f, 1.0f, 0.10f),
                 EPSILON
         );
