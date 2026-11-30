@@ -27,7 +27,7 @@ The target is a Grimfall-specific handheld launcher and companion inspired by th
 - [ ] Verify that Grimfall accepts the injected multi-touch events
 - [ ] Test login, movement, camera, simultaneous inputs, buttons and scaling on AYN Thor
 - [ ] Check actual WebView Gamepad API availability; native controller sampling is the current route
-- [x] Build debug APK successfully in GitHub Actions and archive the artifact (23 November 2026, commit 3a1e13c)
+- [x] Build debug APK and run 8 controller-maths JVM tests in GitHub Actions (30 November 2026, commit 87a0443; 8 passed, 0 failed)
 
 ## 0.4 — Local client and required addon installer
 - [ ] Integrate a compatible 3.3.5a local runtime (investigate Android/Wine/Box64 route)
