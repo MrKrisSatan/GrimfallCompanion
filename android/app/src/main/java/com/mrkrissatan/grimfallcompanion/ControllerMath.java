@@ -41,12 +41,9 @@ public final class ControllerMath {
         float flatNormalised = clamp(Math.abs(flat) / halfRange, 0.0f, 0.95f);
         float magnitude = Math.abs(value);
 
-        if (magnitude <= flatNormalised) {
-            return 0.0f;
-        }
-
-        float scaled = (magnitude - flatNormalised) / (1.0f - flatNormalised);
-        return Math.copySign(clamp(scaled, 0.0f, 1.0f), value);
+        // Treat the device's flat zone as a noise gate only. The shared
+        // radial deadzone performs the rescaling once for the whole stick.
+        return magnitude <= flatNormalised ? 0.0f : value;
     }
 
     /** Converts an analogue trigger's device range to the standard 0..1 range. */
