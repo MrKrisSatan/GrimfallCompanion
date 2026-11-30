@@ -23,7 +23,7 @@ The official Grimfall browser announcement (5 November 2026) documents an on-scr
 
 Press **Calibrate** in the overlay and tap the movement pad centre, A, B, X and Y action centres, then an unobstructed camera-drag start point. The positions are saved as normalised screen coordinates. **Move: TOUCH / Move: KEYS** switches the left stick between touch and keyboard movement. **Debug** shows sampled axes and triggers.
 
-The touch bridge is a prototype, not a verified compatibility claim. It has not yet been tested on an AYN Thor or against a live Grimfall session. Synthetic keyboard events may be ignored by the game, and the game may treat injected WebView touch events differently from physical finger input.
+The touch bridge is a prototype, not a verified compatibility claim. Automated JVM tests cover the controller maths, not physical input delivery or Grimfall's response to injected WebView touch events. It has not yet been tested on an AYN Thor or against a live Grimfall session. Synthetic keyboard events may be ignored by the game, and the game may treat injected WebView touch events differently from physical finger input.
 
 See [Browser Input Prototype and Test Guide](docs/BROWSER_INPUT.md) for calibration, detailed mappings, acceptance tests and limitations.
 
