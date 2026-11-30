@@ -39,7 +39,7 @@ Build Grimfall-specific feature parity with the breadth of DS Forever: controlle
 
 ## Build APK
 
-A debug APK was built successfully in GitHub Actions on 23 November 2026 from commit 3a1e13c. See the [verified build run](https://github.com/MrKrisSatan/GrimfallCompanion/actions/runs/45178871447) and download its **GrimfallCompanion-debug-apk** artifact. A successful build is not proof of game compatibility; AYN Thor and live Grimfall input testing are still outstanding.
+A debug APK was built successfully in GitHub Actions on 30 November 2026 from commit `87a0443`. The same run executed **8 controller-maths JVM tests: 8 passed, 0 failed**. See the [verified build and test run](https://github.com/MrKrisSatan/GrimfallCompanion/actions/runs/46417221414) and download its **GrimfallCompanion-debug-apk** artifact. A successful build and unit tests are not proof of physical input or game compatibility; AYN Thor and live Grimfall testing are still outstanding.
 
 ## Project website
 
