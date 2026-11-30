@@ -18,6 +18,11 @@ The target is a Grimfall-specific handheld launcher and companion inspired by th
 - [x] Prototype calibrated native multi-touch for movement and camera
 - [x] Add calibrated face-button touch taps and keyboard fallback
 - [x] Add radial stick deadzone, live diagnostics and release-all handling
+- [x] Normalise stick axes from Android device ranges and hardware flat zones
+- [x] Add right-stick RX/RY fallbacks and normalise analogue trigger ranges
+- [x] Release held inputs when the active controller device disconnects
+- [x] Add JVM unit tests for deadzone, axis, trigger and response-curve maths
+- [x] Run controller unit tests before every Android debug APK build
 - [x] Add a practical calibration and device-test guide
 - [ ] Verify that Grimfall accepts the injected multi-touch events
 - [ ] Test login, movement, camera, simultaneous inputs, buttons and scaling on AYN Thor
@@ -89,6 +94,7 @@ The target is a Grimfall-specific handheld launcher and companion inspired by th
 - The browser controller is a code prototype. Its native multi-touch events, camera drag and action taps have not been tested against a live Grimfall session or on AYN Thor hardware.
 - The official Grimfall announcement documents mobile touch controls and desktop keyboard/mouse, but does not advertise native gamepad / Gamepad API support.
 - The prototype's fallback keyboard events are synthetic DOM events and may be ignored by the page.
+- Controller input maths is covered by JVM unit tests, but Android event delivery and WebView multi-touch still require a real AYN Thor / live-game test.
 - Local Client mode can download and install ConsolePortLK into a selected client folder, but it cannot launch a game: the Wine/Box64 runtime and Grimfall client setup remain unimplemented.
 - ConsolePortLK is downloaded from a pinned upstream release when requested; it is not embedded in the current APK.
 - No successful Android APK build or AYN Thor gameplay test is claimed until a current GitHub Actions run and device test pass.
